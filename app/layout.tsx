@@ -1,8 +1,9 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google'
 import { Suspense } from 'react'
 import { AppShell } from '@/components/shell/app-shell'
+import { StaffGate } from '@/components/staff/staff-gate'
+import { StaffProviders } from '@/components/staff/staff-providers'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
@@ -38,10 +39,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-IN" className={`${plexSans.variable} ${plexMono.variable} bg-background`}>
       <body className="antialiased">
         <Suspense>
-          <AppShell>{children}</AppShell>
+          <StaffProviders>
+            <StaffGate>
+              <AppShell>{children}</AppShell>
+            </StaffGate>
+          </StaffProviders>
         </Suspense>
         <Toaster position="bottom-right" />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

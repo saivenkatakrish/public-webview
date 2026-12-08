@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useReports, useStaffProfile } from '@/lib/hooks/use-reports'
-import { CATEGORY_LABEL, ROLE_LABEL, formatDateTime } from '@/lib/domain'
+import { CATEGORY_LABEL, formatDateTime } from '@/lib/domain'
 import { activeNavItem } from './nav-config'
 import { SidebarNav } from './sidebar-nav'
 import { LogoutDialog } from './logout-dialog'
@@ -68,7 +68,6 @@ export function Topbar() {
           <h1 className="truncate text-base font-semibold leading-tight md:text-lg">{active.label}</h1>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">
             {active.description}
-            {profile?.ward && <> · {profile.ward.name}</>}
           </p>
         </div>
 
@@ -128,7 +127,7 @@ export function Topbar() {
                       <span className="text-xs text-muted-foreground">{formatDateTime(r.submittedAt)}</span>
                     </span>
                     <span className="text-sm">
-                      {CATEGORY_LABEL[r.category]} · {r.locality ?? 'Unknown locality'}
+                      {CATEGORY_LABEL[r.category]} · {r.spokenLandmark ?? 'Location unavailable'}
                     </span>
                   </DropdownMenuItem>
                 ))
@@ -149,7 +148,7 @@ export function Topbar() {
               </span>
               <span className="hidden flex-col items-start leading-tight xl:flex">
                 <span className="text-sm font-medium">{profile?.name ?? 'Loading…'}</span>
-                <span className="text-xs text-muted-foreground">{profile ? ROLE_LABEL[profile.role] : ''}</span>
+                <span className="text-xs text-muted-foreground">Staff</span>
               </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">

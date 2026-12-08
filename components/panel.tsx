@@ -42,16 +42,3 @@ export function PageIntro({ title, description, actions }: { title: string; desc
     </div>
   )
 }
-
-export function FixtureTag({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-sm border border-warning/30 bg-warning-soft px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide text-warning',
-        className,
-      )}
-    >
-      Preview data
-    </span>
-  )
-}

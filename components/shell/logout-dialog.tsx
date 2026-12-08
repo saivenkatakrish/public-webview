@@ -1,40 +1,39 @@
 'use client'
 
-import { toast } from 'sonner'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { useStaffAuth } from '@/components/staff/auth-provider'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export function LogoutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { signOut } = useStaffAuth()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function logout() {
+    setBusy(true)
+    setError('')
+    try {
+      await signOut()
+      onOpenChange(false)
+    } catch {
+      setError('Could not sign out. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next) }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Log out of Public Report?</DialogTitle>
-          <DialogDescription>
-            Staff authentication is not connected in this preview build, so there is no active session to end. Sign-in
-            will be enforced on the server once the backend integration is completed.
-          </DialogDescription>
+          <DialogTitle>Sign out?</DialogTitle>
+          <DialogDescription>End your staff session on this device.</DialogDescription>
         </DialogHeader>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={() => {
-              onOpenChange(false)
-              toast.info('No session to end', { description: 'Authentication will be enabled with backend integration.' })
-            }}
-          >
-            Log out
-          </Button>
+          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="destructive" disabled={busy} onClick={() => void logout()}>{busy ? 'Signing out…' : 'Sign out'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

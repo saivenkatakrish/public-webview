@@ -1,21 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertCircle, ArrowUpRight, ShieldQuestion } from 'lucide-react'
+import { AlertCircle, ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BarList, ColumnChart } from '@/components/charts'
-import { FixtureTag, Panel } from '@/components/panel'
+import { Panel } from '@/components/panel'
 import { EmptyState, ErrorState, LoadingBlock, LoadingRows } from '@/components/states'
 import { StatusBadge } from '@/components/reports/status-badge'
 import { useReports } from '@/lib/hooks/use-reports'
 import { attentionReports, categoryBars, dailySeries, referenceNow, statusCounts, wardBars } from '@/lib/analytics'
 import { CATEGORY_LABEL, STATUS_LABEL, STATUS_ORDER, daysSince, formatDateTime } from '@/lib/domain'
-import { reportsService } from '@/lib/api/reports-service'
 import { cn } from '@/lib/utils'
 
 export function OverviewView() {
   const { reports, error, isLoading, retry } = useReports()
-  const preview = reportsService.mode === 'preview'
 
   if (error) return <Panel><ErrorState message={error.message} onRetry={retry} /></Panel>
 
@@ -27,7 +25,7 @@ export function OverviewView() {
   return (
     <div className="flex flex-col gap-6">
       <section aria-label="Report status summary" className="grid grid-cols-2 overflow-hidden rounded-md border border-border bg-card shadow-xs sm:grid-cols-5 [&>a:first-child]:col-span-2 sm:[&>a:first-child]:col-span-1">
-        <StatCell label="Total reports" value={reports?.length} href="/reports" emphasis />
+        <StatCell label="Latest reports" value={reports?.length} href="/reports" emphasis />
         {STATUS_ORDER.map((s) => (
           <StatCell key={s} label={STATUS_LABEL[s]} value={counts?.[s]} href={`/reports?status=${s}`} status={s} />
         ))}
@@ -56,11 +54,11 @@ export function OverviewView() {
                     href={`/reports?report=${r.id}`}
                     className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none sm:flex-row sm:items-center sm:gap-4"
                   >
-                    <span className="w-28 shrink-0 font-mono text-xs text-muted-foreground">{r.id}</span>
+                    <span className="break-all font-mono text-xs text-muted-foreground sm:w-24 sm:shrink-0">{r.id}</span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-medium">{CATEGORY_LABEL[r.category]}</span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {r.ward?.name ?? 'Unassigned'} · {r.locality ?? '—'} · {formatDateTime(r.submittedAt)}
+                        {r.spokenLandmark ?? r.ward?.name ?? 'Location unavailable'} · {formatDateTime(r.submittedAt)}
                       </span>
                     </span>
                     <StatusBadge status={r.status} className="self-start sm:self-center" />
@@ -80,7 +78,7 @@ export function OverviewView() {
               )}
             </span>
           }
-          description="Unreviewed after 2 days, or photo flagged for manual review"
+          description="Reports waiting for initial review for more than 2 days"
         >
           {isLoading ? (
             <LoadingRows rows={5} />
@@ -88,29 +86,21 @@ export function OverviewView() {
             <EmptyState title="Nothing overdue" description="All reports are within review targets." />
           ) : (
             <ul className="max-h-96 divide-y divide-border overflow-y-auto">
-              {attention.slice(0, 8).map((r) => {
-                const flagged = r.verification.status === 'needs_review'
-                return (
+              {attention.slice(0, 8).map((r) => (
                   <li key={r.id}>
                     <Link href={`/issues?id=${r.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/60">
-                      {flagged ? (
-                        <ShieldQuestion aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                      ) : (
-                        <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                      )}
+                      <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-sm font-medium">
                           <span className="font-mono text-xs text-muted-foreground">{r.id}</span> {CATEGORY_LABEL[r.category]}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {flagged ? 'Photo needs manual review' : `Waiting ${daysSince(r.submittedAt, now)} days`} ·{' '}
-                          {r.locality ?? 'Unknown locality'}
+                          Waiting {daysSince(r.submittedAt, now)} days · {r.spokenLandmark ?? 'Location unavailable'}
                         </span>
                       </span>
                     </Link>
                   </li>
-                )
-              })}
+              ))}
             </ul>
           )}
         </Panel>
@@ -118,8 +108,7 @@ export function OverviewView() {
 
       <Panel
         title="Daily reporting trend"
-        description="Reports submitted per day over the last 14 days, with the share since resolved"
-        actions={preview ? <FixtureTag /> : undefined}
+        description="Submissions over the last 14 days within the latest 100 reports"
         bodyClassName="p-4"
       >
         {isLoading || !reports ? (
@@ -130,7 +119,7 @@ export function OverviewView() {
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Complaint categories" description="Distribution of all reports by issue type" bodyClassName="p-4">
+        <Panel title="Complaint categories" description="Breakdown of the latest 100 reports" bodyClassName="p-4">
           {isLoading || !reports ? <LoadingRows rows={5} className="p-0" /> : <BarList data={categoryBars(reports)} />}
         </Panel>
         <Panel

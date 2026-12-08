@@ -1,14 +1,19 @@
 export type ReportStatus = 'pending_review' | 'under_review' | 'in_progress' | 'resolved'
 
 export type IssueCategory =
-  | 'roads'
-  | 'sanitation'
-  | 'streetlights'
+  | 'pothole'
   | 'drainage'
-  | 'water_supply'
+  | 'streetlight'
+  | 'garbage'
+  | 'road_damage'
+  | 'sewage'
+  | 'water_leak'
+  | 'public_toilet'
+  | 'standing_water'
+  | 'park'
+  | 'animal_hazard'
+  | 'obstruction'
   | 'other'
-
-export type VerificationStatus = 'verified' | 'needs_review' | 'not_available'
 
 export interface GeoPoint {
   lat: number
@@ -28,12 +33,6 @@ export interface StatusEvent {
   note?: string
 }
 
-export interface PhotoVerification {
-  status: VerificationStatus
-  /** Explanation as returned by the backend, shown verbatim. */
-  detail?: string
-}
-
 export interface ResolutionRecord {
   note: string
   resolvedAt: string
@@ -48,30 +47,21 @@ export interface Report {
   location: GeoPoint | null
   ward: Ward | null
   locality?: string | null
-  photoUrl?: string | null
-  verification: PhotoVerification
   submittedAt: string
+  statusUpdatedAt: string | null
   status: ReportStatus
   history: StatusEvent[]
   resolution?: ResolutionRecord | null
 }
 
-export type StaffRole = 'ward_officer' | 'field_supervisor' | 'administrator'
-
 export interface StaffProfile {
-  id: string
   name: string
   email: string
-  phone?: string
-  role: StaffRole
-  ward: Ward | null
-  designation: string
 }
 
 export interface StatusUpdateInput {
   reportId: string
   nextStatus: ReportStatus
-  note: string
 }
 
 export interface ReportFilters {

@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { DATA_SOURCE_LABEL } from '@/lib/api/reports-service'
 import { activeNavItem, NAV_ITEMS } from './nav-config'
 
 export function BrandMark() {
@@ -63,7 +62,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <span aria-hidden className="size-1.5 rounded-full bg-sidebar-muted" />
           <span className="text-sidebar-muted">Data source</span>
         </div>
-        <p className="mt-1 text-xs font-medium text-sidebar-foreground">{DATA_SOURCE_LABEL}</p>
+        <p className="mt-1 text-xs font-medium text-sidebar-foreground">Public Report backend</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-sidebar-muted">Backend integration arrives in Phase 2.</p>
       </div>
     </div>

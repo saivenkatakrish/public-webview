@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye, RefreshCw, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DateInput, FilterSelect } from '@/components/filter-select'
@@ -36,7 +36,7 @@ const COLUMNS: { key: SortKey | null; label: string; className?: string }[] = [
 ]
 
 export function LiveReportsView() {
-  const { reports, error, isLoading, retry } = useReports()
+  const { reports, error, isLoading, isValidating, retry } = useReports()
   const { get, set } = useQueryState()
 
   const urlQ = get('q')
@@ -134,7 +134,15 @@ export function LiveReportsView() {
             {isLoading ? 'Loading reports…' : `${filtered.length} report${filtered.length === 1 ? '' : 's'}`}
           </span>
         }
-        description={reports && filtered.length !== reports.length ? `Filtered from ${reports.length} total` : 'All citizen submissions'}
+        description={reports && filtered.length !== reports.length
+          ? `Filtered from ${reports.length} loaded reports`
+          : 'Latest 100 reports from the citizen app'}
+        actions={
+          <Button variant="outline" size="sm" disabled={isValidating} onClick={() => void retry().catch(() => undefined)}>
+            <RefreshCw aria-hidden className={cn('size-4', isValidating && 'motion-safe:animate-spin')} />
+            {isValidating ? 'Refreshing…' : 'Refresh'}
+          </Button>
+        }
       >
         {error ? (
           <ErrorState message={error.message} onRetry={retry} />
@@ -142,8 +150,8 @@ export function LiveReportsView() {
           <LoadingRows rows={10} />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="No reports match these filters"
-            description="Try widening the date range or clearing a filter."
+            title={activeFilterCount ? 'No reports match these filters' : 'No reports yet'}
+            description={activeFilterCount ? 'Try widening the date range or clearing a filter.' : 'New reports submitted in the Android app will appear here.'}
             action={
               <Button variant="outline" size="sm" onClick={clearAll}>
                 Clear filters
@@ -200,7 +208,7 @@ export function LiveReportsView() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="block">{r.ward?.name ?? 'Unassigned'}</span>
-                        <span className="block text-xs text-muted-foreground">{r.locality ?? '—'}</span>
+                        <span className="block text-xs text-muted-foreground">{r.spokenLandmark ?? 'Location unavailable'}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatDate(r.submittedAt)}</td>
                       <td className="px-4 py-3">

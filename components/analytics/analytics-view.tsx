@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import { BarList, ColumnChart } from '@/components/charts'
-import { FixtureTag, Panel } from '@/components/panel'
+import { Panel } from '@/components/panel'
 import { ErrorState, LoadingBlock, LoadingRows } from '@/components/states'
 import { useReports } from '@/lib/hooks/use-reports'
-import { reportsService } from '@/lib/api/reports-service'
 import { categoryBars, dailySeries, resolutionStats, statusCounts, wardBars, weeklySeries } from '@/lib/analytics'
 import { CATEGORIES, CATEGORY_LABEL, formatDuration } from '@/lib/domain'
 import { cn } from '@/lib/utils'
@@ -15,7 +14,6 @@ type Range = 'daily' | 'weekly'
 export function AnalyticsView() {
   const { reports, error, isLoading, retry } = useReports()
   const [range, setRange] = useState<Range>('daily')
-  const preview = reportsService.mode === 'preview'
 
   if (error) return <Panel><ErrorState message={error.message} onRetry={retry} /></Panel>
   const ready = !isLoading && !!reports
@@ -30,11 +28,7 @@ export function AnalyticsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      {preview && (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <FixtureTag /> Figures below are computed from preview fixtures, not live municipal data.
-        </p>
-      )}
+      <p className="text-sm text-muted-foreground">Based on the latest 100 reports available to staff.</p>
 
       <Panel
         title="Reporting volume"
@@ -69,7 +63,7 @@ export function AnalyticsView() {
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title="Open vs resolved" description="Current workflow position of all reports" bodyClassName="flex flex-col gap-4 p-4">
+        <Panel title="Open vs resolved" description="Current status within the loaded reports" bodyClassName="flex flex-col gap-4 p-4">
           {!ready ? (
             <LoadingRows rows={3} className="p-0" />
           ) : (
@@ -117,7 +111,7 @@ export function AnalyticsView() {
                 <tr className="border-b border-border bg-muted/50 text-left text-xs text-muted-foreground">
                   <th scope="col" className="px-4 py-2.5 font-medium">Category</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Reports</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Resolved</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Timed resolutions</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Median</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Average</th>
                 </tr>

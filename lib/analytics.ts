@@ -1,11 +1,8 @@
-import { FIXTURE_ANCHOR } from './api/preview-fixtures'
-import { reportsService } from './api/reports-service'
 import { CATEGORY_LABEL, countBy, resolutionHours, toDateKey } from './domain'
 import type { IssueCategory, Report, ReportStatus } from './types'
 
-/** Fixtures are anchored to a fixed date so trends stay meaningful; live data uses the current time. */
 export function referenceNow() {
-  return reportsService.mode === 'preview' ? FIXTURE_ANCHOR : Date.now()
+  return Date.now()
 }
 
 export function statusCounts(reports: Report[]): Record<ReportStatus, number> {
@@ -72,14 +69,9 @@ export function resolutionStats(reports: Report[]) {
   }
 }
 
-/** Reports that need staff attention: unreviewed for more than 2 days, or flagged by photo verification. */
+/** Reports that have been waiting for initial staff review for more than two days. */
 export function attentionReports(reports: Report[], now = referenceNow()) {
   return reports
-    .filter(
-      (r) =>
-        r.status !== 'resolved' &&
-        ((r.status === 'pending_review' && now - new Date(r.submittedAt).getTime() > 2 * 864e5) ||
-          r.verification.status === 'needs_review'),
-    )
+    .filter((r) => r.status === 'pending_review' && now - new Date(r.submittedAt).getTime() > 2 * 864e5)
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
 }

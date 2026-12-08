@@ -1,133 +1,61 @@
 'use client'
 
-import { useId, useState } from 'react'
-import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { NOTE_MIN_LENGTH, STATUS_LABEL, nextAllowedStatus, validateStatusNote } from '@/lib/domain'
+import { STATUS_LABEL, STATUS_ORDER } from '@/lib/domain'
 import { useUpdateStatus } from '@/lib/hooks/use-reports'
-import type { Report } from '@/lib/types'
-import { StatusBadge } from './status-badge'
-
-const ACTION_COPY: Record<string, string> = {
-  under_review: 'Start review',
-  in_progress: 'Mark in progress',
-  resolved: 'Mark resolved',
-}
+import type { Report, ReportStatus } from '@/lib/types'
 
 export function StatusUpdate({ report }: { report: Report }) {
-  const next = nextAllowedStatus(report.status)
-  const noteId = useId()
-  const errorId = useId()
-  const [note, setNote] = useState('')
-  const [touched, setTouched] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const field = useId()
+  const [selected, setSelected] = useState(report.status)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const update = useUpdateStatus()
 
-  if (!next) {
-    return (
-      <div className="flex items-start gap-3 rounded-md border border-primary/20 bg-success-soft p-3 text-sm text-accent-foreground">
-        <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <p className="leading-relaxed">This report is resolved. No further status changes are available.</p>
-      </div>
-    )
-  }
+  useEffect(() => {
+    setSelected(report.status)
+  }, [report.id, report.status])
 
-  const error = validateStatusNote(next, note)
-  const required = NOTE_MIN_LENGTH[next] > 0
-
-  async function confirm() {
-    if (!next) return
-    setSaving(true)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (selected === report.status || busy) return
+    setBusy(true)
+    setMessage('')
+    setError('')
     try {
-      await update({ reportId: report.id, nextStatus: next, note })
-      toast.success(`${report.id} moved to ${STATUS_LABEL[next]}`)
-      setConfirmOpen(false)
-      setNote('')
-      setTouched(false)
-    } catch (e) {
-      toast.error('Status not updated', { description: e instanceof Error ? e.message : 'Please try again.' })
+      const result = await update({ reportId: report.id, nextStatus: selected })
+      setMessage('Saved as ' + STATUS_LABEL[result.status] + '.')
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not save. Try again.')
     } finally {
-      setSaving(false)
+      setBusy(false)
     }
   }
 
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        setTouched(true)
-        if (!error) setConfirmOpen(true)
-      }}
-    >
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <StatusBadge status={report.status} />
-        <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />
-        <StatusBadge status={next} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={noteId}>
-          {next === 'resolved' ? 'Resolution note' : 'Staff note'}{' '}
-          <span className="font-normal text-muted-foreground">{required ? '(required)' : '(optional)'}</span>
-        </Label>
-        <Textarea
-          id={noteId}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => setTouched(true)}
-          rows={3}
-          maxLength={1000}
-          aria-invalid={touched && !!error}
-          aria-describedby={touched && error ? errorId : undefined}
-          placeholder={
-            next === 'resolved' ? 'Describe the work completed and how it was verified on site.' : 'Visible in the status history.'
-          }
-        />
-        {touched && error && (
-          <p id={errorId} className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
-      <Button type="submit" className="self-start">
-        {ACTION_COPY[next]}
+    <form className="grid gap-2" onSubmit={submit}>
+      <Label htmlFor={field}>Report status</Label>
+      <select
+        id={field}
+        value={selected}
+        onChange={(event) => {
+          setSelected(event.target.value as ReportStatus)
+          setError('')
+          setMessage('')
+        }}
+        disabled={busy}
+        className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+      >
+        {STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
+      </select>
+      <Button type="submit" className="justify-self-start" disabled={busy || selected === report.status}>
+        {busy ? 'Saving…' : 'Save status'}
       </Button>
-
-      <Dialog open={confirmOpen} onOpenChange={(open) => !saving && setConfirmOpen(open)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm status change</DialogTitle>
-            <DialogDescription>
-              {report.id} will move from {STATUS_LABEL[report.status]} to {STATUS_LABEL[next]}. This is recorded in the
-              status history and cannot be reversed from this screen.
-            </DialogDescription>
-          </DialogHeader>
-          {note.trim() && (
-            <blockquote className="rounded-md border border-border bg-muted p-3 text-sm leading-relaxed">{note.trim()}</blockquote>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button onClick={confirm} disabled={saving}>
-              {saving && <Loader2 className="size-4 animate-spin" />}
-              Confirm
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </form>
   )
 }

@@ -5,8 +5,6 @@ import type {
   ReportStatus,
   SortDirection,
   SortKey,
-  StaffRole,
-  VerificationStatus,
 } from './types'
 
 export const STATUS_ORDER: ReportStatus[] = ['pending_review', 'under_review', 'in_progress', 'resolved']
@@ -19,65 +17,44 @@ export const STATUS_LABEL: Record<ReportStatus, string> = {
 }
 
 export const CATEGORY_LABEL: Record<IssueCategory, string> = {
-  roads: 'Roads & potholes',
-  sanitation: 'Garbage & sanitation',
-  streetlights: 'Streetlights',
+  pothole: 'Potholes',
   drainage: 'Drainage',
-  water_supply: 'Water supply',
+  streetlight: 'Streetlights',
+  garbage: 'Garbage & debris',
+  road_damage: 'Road & footpath damage',
+  sewage: 'Sewage & manholes',
+  water_leak: 'Water leaks',
+  public_toilet: 'Public toilets',
+  standing_water: 'Standing water',
+  park: 'Parks & trees',
+  animal_hazard: 'Animal hazards',
+  obstruction: 'Obstructions',
   other: 'Other',
 }
 
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as IssueCategory[]
 
-export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
-  verified: 'Photo matches reported issue',
-  needs_review: 'Needs manual review',
-  not_available: 'No verification result',
+export function isSafeReportId(value: unknown): value is string {
+  return typeof value === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)
 }
 
-export const ROLE_LABEL: Record<StaffRole, string> = {
-  ward_officer: 'Ward Officer',
-  field_supervisor: 'Field Supervisor',
-  administrator: 'Administrator',
-}
-
-/** Controlled workflow: a report may only advance one stage at a time. */
-export function nextAllowedStatus(status: ReportStatus): ReportStatus | null {
-  const index = STATUS_ORDER.indexOf(status)
-  return index >= 0 && index < STATUS_ORDER.length - 1 ? STATUS_ORDER[index + 1] : null
-}
-
-export const NOTE_MIN_LENGTH: Record<ReportStatus, number> = {
-  pending_review: 0,
-  under_review: 0,
-  in_progress: 10,
-  resolved: 20,
-}
-
-export function validateStatusNote(next: ReportStatus, note: string): string | null {
-  const min = NOTE_MIN_LENGTH[next]
-  const trimmed = note.trim()
-  if (trimmed.length > 1000) return 'Note must be under 1000 characters.'
-  if (trimmed.length < min) {
-    return next === 'resolved'
-      ? `Describe the work completed (at least ${min} characters).`
-      : `Add a short note for the field team (at least ${min} characters).`
-  }
-  return null
+export function isStatusKey(value: unknown): value is 'submitted' | 'under_review' | 'in_progress' | 'resolved' {
+  return value === 'submitted' || value === 'under_review' || value === 'in_progress' || value === 'resolved'
 }
 
 export function filterReports(reports: Report[], filters: ReportFilters): Report[] {
   const q = filters.q?.trim().toLowerCase()
-  const fromTime = filters.from ? new Date(`${filters.from}T00:00:00`).getTime() : null
-  const toTime = filters.to ? new Date(`${filters.to}T23:59:59`).getTime() : null
 
   return reports.filter((r) => {
     if (filters.category && filters.category !== 'all' && r.category !== filters.category) return false
     if (filters.wardId && filters.wardId !== 'all' && r.ward?.id !== filters.wardId) return false
     if (filters.status && filters.status !== 'all' && r.status !== filters.status) return false
-    const submitted = new Date(r.submittedAt).getTime()
-    if (fromTime !== null && submitted < fromTime) return false
-    if (toTime !== null && submitted > toTime) return false
+    if (filters.from || filters.to) {
+      const submittedDay = toDateKey(r.submittedAt)
+      if (filters.from && submittedDay < filters.from) return false
+      if (filters.to && submittedDay > filters.to) return false
+    }
     if (q) {
       const haystack = [r.id, r.description, r.spokenLandmark, r.locality, r.ward?.name, CATEGORY_LABEL[r.category]]
         .filter(Boolean)

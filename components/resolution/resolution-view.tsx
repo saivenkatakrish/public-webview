@@ -109,7 +109,7 @@ function Stepper({ report }: { report: Report }) {
     <ol className="grid grid-cols-4 gap-2" aria-label={`Workflow progress: ${STATUS_LABEL[report.status]}`}>
       {STATUS_ORDER.map((s, i) => {
         const event = report.history.find((h) => h.status === s)
-        const done = i <= current
+        const done = Boolean(event) || i === current
         return (
           <li key={s} className="flex min-w-0 flex-col gap-1.5" aria-current={i === current ? 'step' : undefined}>
             <span className={cn('h-1 rounded-full', done ? 'bg-primary' : 'bg-muted')} aria-hidden />
@@ -135,7 +135,7 @@ function ResolutionSummary({ report }: { report: Report }) {
         <span className="text-xs font-medium text-muted-foreground">
           Resolution note{hours != null && <> · resolved in {formatDuration(hours)}</>}
         </span>
-        <span className="line-clamp-2 text-sm leading-relaxed">{report.resolution?.note ?? 'No note recorded.'}</span>
+        <span className="line-clamp-2 text-sm leading-relaxed">{report.resolution?.note || 'No note recorded.'}</span>
       </span>
       {report.resolution?.evidenceUrl ? (
         <img src={report.resolution.evidenceUrl} alt={`Completion evidence for ${report.id}`} className="size-16 shrink-0 rounded-sm object-cover" />

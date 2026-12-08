@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, ImageOff, MapPin, Mic, ShieldCheck, ShieldQuestion, ShieldOff } from 'lucide-react'
+import { Check, Copy, ExternalLink, MapPin, Mic } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { CATEGORY_LABEL, STATUS_LABEL, VERIFICATION_LABEL, formatDateTime } from '@/lib/domain'
+import { CATEGORY_LABEL, STATUS_LABEL, formatDateTime } from '@/lib/domain'
 import type { Report } from '@/lib/types'
 import { StatusBadge, StatusDot } from './status-badge'
 import { StatusUpdate } from './status-update'
+import { PrivateEvidence } from './private-evidence'
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -27,17 +28,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function CopyCoordinates({ value }: { value: string }) {
+function CopyValue({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <Button
       variant="ghost"
       size="icon-xs"
-      aria-label={copied ? 'Coordinates copied' : 'Copy coordinates'}
+      aria-label={copied ? label + ' copied' : 'Copy ' + label}
       onClick={async () => {
-        await navigator.clipboard?.writeText(value)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
+        try {
+          await navigator.clipboard.writeText(value)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1500)
+        } catch {
+          setCopied(false)
+        }
       }}
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -45,59 +50,29 @@ function CopyCoordinates({ value }: { value: string }) {
   )
 }
 
-const VERIFICATION_ICON = { verified: ShieldCheck, needs_review: ShieldQuestion, not_available: ShieldOff }
-
 export function ReportDetail({ report, showStatusUpdate = true }: { report: Report; showStatusUpdate?: boolean }) {
-  const VerificationIcon = VERIFICATION_ICON[report.verification.status]
   const coords = report.location ? `${report.location.lat.toFixed(6)}, ${report.location.lng.toFixed(6)}` : null
 
   return (
     <article className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm font-medium">{report.id}</span>
+          <span className="break-all font-mono text-sm font-medium">{report.id}</span>
+          <CopyValue value={report.id} label="report ID" />
           <StatusBadge status={report.status} />
         </div>
         <p className="text-pretty text-base leading-relaxed">{report.description}</p>
         <dl className="grid grid-cols-2 gap-4">
           <Field label="Category">{CATEGORY_LABEL[report.category]}</Field>
           <Field label="Submitted">{formatDateTime(report.submittedAt)}</Field>
+          <Field label="Last staff update">
+            {report.statusUpdatedAt ? formatDateTime(report.statusUpdatedAt) + ' IST' : 'Update time unavailable'}
+          </Field>
         </dl>
       </header>
 
       <Section title="Evidence">
-        {report.photoUrl ? (
-          <figure className="flex flex-col gap-2">
-            <a href={report.photoUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-border bg-muted">
-              <img
-                src={report.photoUrl}
-                alt={`Citizen photograph for ${report.id}: ${CATEGORY_LABEL[report.category]}`}
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </a>
-            <figcaption className="text-xs text-muted-foreground">Submitted photograph · opens full size in a new tab</figcaption>
-          </figure>
-        ) : (
-          <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted text-sm text-muted-foreground">
-            <ImageOff aria-hidden className="size-5" />
-            No photograph attached
-          </div>
-        )}
-        <div
-          className={cn(
-            'flex items-start gap-3 rounded-md border p-3',
-            report.verification.status === 'verified' && 'border-primary/20 bg-success-soft text-accent-foreground',
-            report.verification.status === 'needs_review' && 'border-warning/30 bg-warning-soft text-warning',
-            report.verification.status === 'not_available' && 'border-border bg-muted text-muted-foreground',
-          )}
-        >
-          <VerificationIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-medium">{VERIFICATION_LABEL[report.verification.status]}</p>
-            {report.verification.detail && <p className="text-xs leading-relaxed">{report.verification.detail}</p>}
-            <p className="text-[11px] opacity-80">Result as returned by the processing backend.</p>
-          </div>
-        </div>
+        <PrivateEvidence key={report.id} reportId={report.id} />
       </Section>
 
       <Section title="Location">
@@ -114,15 +89,25 @@ export function ReportDetail({ report, showStatusUpdate = true }: { report: Repo
               <span className="text-muted-foreground">No landmark spoken</span>
             )}
           </Field>
-          <Field label="GPS coordinates" className="sm:col-span-2">
+          <Field label="Phone GPS" className="sm:col-span-2">
             {coords ? (
-              <span className="flex items-center gap-2">
-                <MapPin aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="font-mono text-xs">{coords}</span>
-                {report.location?.accuracyMeters && (
-                  <span className="text-xs text-muted-foreground">±{report.location.accuracyMeters} m</span>
-                )}
-                <CopyCoordinates value={coords} />
+              <span className="grid gap-2">
+                <span className="flex flex-wrap items-center gap-2">
+                  <MapPin aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="font-mono text-xs">{coords}</span>
+                  {report.location?.accuracyMeters != null && (
+                    <span className="text-xs text-muted-foreground">±{Math.round(report.location.accuracyMeters)} m</span>
+                  )}
+                  <CopyValue value={coords} label="coordinates" />
+                </span>
+                <a
+                  href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex w-fit items-center gap-1 font-medium underline underline-offset-4"
+                >
+                  Open in Maps <ExternalLink aria-hidden className="size-3.5" />
+                </a>
               </span>
             ) : (
               <span className="text-muted-foreground">GPS not captured for this report</span>
@@ -137,7 +122,7 @@ export function ReportDetail({ report, showStatusUpdate = true }: { report: Repo
         </Section>
       )}
 
-      <Section title="Status history">
+      <Section title="Recorded activity">
         {report.history.length === 0 ? (
           <p className="text-sm text-muted-foreground">No history recorded.</p>
         ) : (
